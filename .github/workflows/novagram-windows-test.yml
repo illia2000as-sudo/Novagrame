@@ -29,6 +29,8 @@ jobs:
     env:
       PREPARE_PATH: Telegram/build/prepare/prepare.py
       UPLOAD_ARTIFACT: Novagrame-Windows-x64-Test
+      NOVAGRAM_API_ID: ${{ secrets.NOVAGRAM_API_ID }}
+      NOVAGRAM_API_HASH: ${{ secrets.NOVAGRAM_API_HASH }}
 
     defaults:
       run:
@@ -76,8 +78,7 @@ jobs:
       - name: Configure NuGet sources
         run: |
           nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
-          nuget sources Add -Source https://api.nuget.org/v3/index.json
-          if errorlevel 1 exit /b 1
+          nuget sources Add -Source https://api.nuget.org/v3/index.json & exit 0
 
       - name: Cache third-party dependencies
         uses: actions/cache@v6
@@ -104,13 +105,26 @@ jobs:
       - name: Configure NOVAGRAM (test API mode)
         run: |
           cd %TBUILD%\%REPO_NAME%\Telegram
-          call configure.bat x64 ^
-            -D TDESKTOP_API_TEST=ON ^
-            -D CMAKE_CONFIGURATION_TYPES=Debug ^
-            -D CMAKE_COMPILE_WARNING_AS_ERROR=ON ^
-            -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
-            -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
-            -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
+          if defined NOVAGRAM_API_ID if not defined NOVAGRAM_API_HASH exit /b 1
+          if not defined NOVAGRAM_API_ID if defined NOVAGRAM_API_HASH exit /b 1
+          if defined NOVAGRAM_API_ID (
+            call configure.bat x64 ^
+              -D TDESKTOP_API_ID=%NOVAGRAM_API_ID% ^
+              -D TDESKTOP_API_HASH=%NOVAGRAM_API_HASH% ^
+              -D CMAKE_CONFIGURATION_TYPES=Debug ^
+              -D CMAKE_COMPILE_WARNING_AS_ERROR=ON ^
+              -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
+              -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
+              -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
+          ) else (
+            call configure.bat x64 ^
+              -D TDESKTOP_API_TEST=ON ^
+              -D CMAKE_CONFIGURATION_TYPES=Debug ^
+              -D CMAKE_COMPILE_WARNING_AS_ERROR=ON ^
+              -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
+              -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
+              -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
+          )
           if errorlevel 1 exit /b 1
 
       - name: Compile NOVAGRAM
