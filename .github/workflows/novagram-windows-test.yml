@@ -1,0 +1,142 @@
+name: NOVAGRAM Windows test build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+    paths:
+      - ".github/workflows/novagram-windows-test.yml"
+      - "Telegram/**"
+      - "cmake/**"
+      - "CMakeLists.txt"
+      - ".gitmodules"
+      - "docs/building-win.md"
+
+concurrency:
+  group: novagram-windows-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build NOVAGRAM for Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    env:
+      PREPARE_PATH: Telegram/build/prepare/prepare.py
+      UPLOAD_ARTIFACT: Novagrame-Windows-x64-Test
+
+    defaults:
+      run:
+        shell: cmd
+
+    steps:
+      - name: Prepare build directories
+        run: |
+          mkdir %userprofile%\TBuild\Libraries
+          mklink /d %GITHUB_WORKSPACE%\TBuild %userprofile%\TBuild
+          echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
+          echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
+
+      - name: Get repository name
+        shell: bash
+        run: echo "REPO_NAME=${GITHUB_REPOSITORY##*/}" >> "$GITHUB_ENV"
+
+      - name: Checkout source and submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
+
+      - name: Read Windows SDK version and cache key
+        shell: bash
+        run: |
+          DOCPATH="$TBUILD/$REPO_NAME/docs/building-win.md"
+          SDK="$(grep "SDK version" "$DOCPATH" | sed -r 's/.*\*\*(.*)\*\* SDK version.*/\1/')"
+          if [ -z "$SDK" ]; then
+            echo "Could not read Windows SDK version from docs/building-win.md"
+            exit 1
+          fi
+          echo "SDK=$SDK" >> "$GITHUB_ENV"
+          echo "$(sha256sum "$TBUILD/$REPO_NAME/$PREPARE_PATH" | awk '{ print $1 }')" > CACHE_KEY.txt
+          echo "$SDK" >> CACHE_KEY.txt
+          echo "CACHE_KEY=$(sha256sum CACHE_KEY.txt | awk '{ print $1 }')" >> "$GITHUB_ENV"
+
+      - name: Set up MSVC x64
+        uses: Eden-CI/msvc-dev-cmd@master
+        with:
+          arch: x64
+          sdk: ${{ env.SDK }}
+          toolset: 14.44
+
+      - name: Configure NuGet sources
+        run: |
+          nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
+          nuget sources Add -Source https://api.nuget.org/v3/index.json
+          if errorlevel 1 exit /b 1
+
+      - name: Cache third-party dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ runner.OS }}-${{ runner.arch }}-novagram-third-party-${{ env.CACHE_KEY }}
+          restore-keys: |
+            ${{ runner.OS }}-${{ runner.arch }}-novagram-third-party-
+
+      - name: Cache compiled libraries
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.LibrariesPath }}
+          key: ${{ runner.OS }}-x64-novagram-libs-${{ env.CACHE_KEY }}
+          restore-keys: |
+            ${{ runner.OS }}-x64-novagram-libs-
+
+      - name: Prepare Telegram Desktop dependencies
+        run: |
+          set CARGO_INCREMENTAL=0
+          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-release silent
+          if errorlevel 1 exit /b 1
+
+      - name: Configure NOVAGRAM (test API mode)
+        run: |
+          cd %TBUILD%\%REPO_NAME%\Telegram
+          call configure.bat x64 ^
+            -D TDESKTOP_API_TEST=ON ^
+            -D CMAKE_CONFIGURATION_TYPES=Debug ^
+            -D CMAKE_COMPILE_WARNING_AS_ERROR=ON ^
+            -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
+            -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
+            -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
+          if errorlevel 1 exit /b 1
+
+      - name: Compile NOVAGRAM
+        run: |
+          cd %TBUILD%\%REPO_NAME%\Telegram
+          cmake --build ..\out --config Debug --parallel
+          if errorlevel 1 exit /b 1
+
+      - name: Collect Windows binaries
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:TBUILD "$env:REPO_NAME\out\Debug"
+          $artifact = Join-Path $env:GITHUB_WORKSPACE "artifact"
+          New-Item -ItemType Directory -Force -Path $artifact | Out-Null
+          foreach ($name in @("Telegram.exe", "Updater.exe")) {
+            $source = Join-Path $out $name
+            if (-not (Test-Path $source)) {
+              throw "Expected build output was not found: $source"
+            }
+            Copy-Item $source $artifact
+          }
+
+      - name: Upload test build
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.UPLOAD_ARTIFACT }}
+          path: artifact\
+          if-no-files-found: error
+          retention-days: 7
