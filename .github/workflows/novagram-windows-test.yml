@@ -120,29 +120,27 @@ jobs:
         run: |
           find "$LibrariesPath" '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*' ')' -type f ')' -o -empty ')' -delete
 
-      - name: Configure NOVAGRAM (test API mode)
+      - name: Configure NOVAGRAM (official API credentials required)
         run: |
           cd %TBUILD%\%REPO_NAME%\Telegram
-          if defined NOVAGRAM_API_ID if not defined NOVAGRAM_API_HASH exit /b 1
-          if not defined NOVAGRAM_API_ID if defined NOVAGRAM_API_HASH exit /b 1
-          if defined NOVAGRAM_API_ID (
-            call configure.bat x64 ^
-              -D TDESKTOP_API_ID=%NOVAGRAM_API_ID% ^
-              -D TDESKTOP_API_HASH=%NOVAGRAM_API_HASH% ^
-              -D CMAKE_CONFIGURATION_TYPES=Debug ^
-              -D CMAKE_COMPILE_WARNING_AS_ERROR=ON ^
-              -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
-              -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
-              -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
-          ) else (
-            call configure.bat x64 ^
-              -D TDESKTOP_API_TEST=ON ^
-              -D CMAKE_CONFIGURATION_TYPES=Debug ^
-              -D CMAKE_COMPILE_WARNING_AS_ERROR=ON ^
-              -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
-              -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
-              -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
+          if not defined NOVAGRAM_API_ID (
+            echo Missing GitHub Actions secret NOVAGRAM_API_ID.
+            echo Add NOVAGRAM_API_ID and NOVAGRAM_API_HASH in repository Settings - Secrets and variables - Actions.
+            exit /b 1
           )
+          if not defined NOVAGRAM_API_HASH (
+            echo Missing GitHub Actions secret NOVAGRAM_API_HASH.
+            echo Add both credentials from https://my.telegram.org/apps. Do not publish them in source code.
+            exit /b 1
+          )
+          call configure.bat x64 ^
+            -D TDESKTOP_API_ID=%NOVAGRAM_API_ID% ^
+            -D TDESKTOP_API_HASH=%NOVAGRAM_API_HASH% ^
+            -D CMAKE_CONFIGURATION_TYPES=Debug ^
+            -D CMAKE_COMPILE_WARNING_AS_ERROR=ON ^
+            -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
+            -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
+            -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
           if errorlevel 1 exit /b 1
 
       - name: Compile NOVAGRAM
