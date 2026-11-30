@@ -81,6 +81,14 @@ jobs:
           echo "$SDK" >> CACHE_KEY.txt
           echo "CACHE_KEY=$(sha256sum CACHE_KEY.txt | awk '{ print $1 }')" >> "$GITHUB_ENV"
 
+      - name: Validate NOVAGRAM API credentials before the long build
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NOVAGRAM_API_ID) -or [string]::IsNullOrWhiteSpace($env:NOVAGRAM_API_HASH)) {
+            Write-Error "Missing NOVAGRAM_API_ID or NOVAGRAM_API_HASH. Create an API app at https://my.telegram.org/apps, then add both values under repository Settings > Secrets and variables > Actions."
+            exit 1
+          }
+
       - name: Set up MSVC x64
         uses: Eden-CI/msvc-dev-cmd@master
         with:
