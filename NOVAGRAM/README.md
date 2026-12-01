@@ -24,6 +24,6 @@ It is not an official Telegram application and is not endorsed by Telegram. The 
 
 ## Current status
 
-This repository contains the Telegram Desktop-derived source tree. The NOVAGRAM-specific product layer is at the planning and foundation stage. No NOVAGRAM-specific feature should be considered implemented until its code, tests, and build result are committed and verified.
+This repository contains the Telegram Desktop-derived source tree. The first isolated NOVAGRAM Gifts administration module has now been committed under `gifts-server/` with a web panel, server-side Telegram Login Widget verification, a Telegram Bot API catalogue/send adapter, SQLite audit logging, and CI checks. It is source-complete as an initial module, but it is not yet deployed, configured with bot credentials, live-tested against Telegram, or embedded into the native Windows desktop UI. Do not treat live delivery or native desktop integration as verified until those checks pass.
 
 See [the roadmap](ROADMAP.md) for planned work.
