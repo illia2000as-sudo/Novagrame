@@ -34,7 +34,7 @@ Candidate features (not implemented yet):
 - [ ] Optional away-message assistance only where the account and Telegram platform explicitly permit it.
 - [ ] Privacy and session overview with clear, non-destructive controls.
 
-## Stage 4 — Quality and release
+## Stage 4 — NOVAGRAM Gifts administration\n\n- [x] Add an isolated server module and web administration UI under `NOVAGRAM/gifts-server/`.\n- [x] Verify Telegram Login Widget signatures server-side and restrict access using a server-side Telegram ID allowlist.\n- [x] Read the live Bot API gift catalogue and expose only real catalogue entries.\n- [x] Send gifts through the Bot API and record server-side audit entries.\n- [x] Add focused GitHub Actions syntax and unit-test checks.\n- [ ] Configure a dedicated bot, HTTPS domain, login domain, webhook, secrets, and persistent server hosting.\n- [ ] Run live Telegram catalogue and delivery tests with a controlled test account.\n- [ ] Add a reviewed native Windows NOVAGRAM entry point without changing Telegram sign-in/session code.\n- [ ] Evaluate personal-account MTProto gift operations separately; do not imply they are supported by the Bot API panel.\n\n## Stage 5 — Quality and release
 
 - [ ] Add NOVAGRAM-specific tests for each new module.
 - [ ] Set up a Windows x64 build workflow using protected GitHub Actions secrets where credentials are required.
@@ -44,6 +44,6 @@ Candidate features (not implemented yet):
 ## Current verified status
 
 - Source base: Telegram Desktop-derived code is present on the source branch.
-- NOVAGRAM-specific code features: none verified yet.
+- NOVAGRAM-specific code: Gifts administration module committed; deployment, live Telegram verification, and native desktop integration remain pending.
 - Windows NOVAGRAM executable: not built or verified yet.
 - CI for a NOVAGRAM release: not configured or verified yet.
