@@ -1,0 +1,13 @@
+{
+  "name": "novagram-gifts-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Server-side Telegram Gifts administration for NOVAGRAM",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {}
+}
