@@ -51,6 +51,8 @@ jobs:
 
     env:
       UPLOAD_ARTIFACT: "true"
+      # Limit concurrent compiler work to reduce temporary disk pressure in LXD.
+      CMAKE_BUILD_PARALLEL_LEVEL: "2"
 
     steps:
       - name: Clone.
@@ -70,7 +72,7 @@ jobs:
       - name: Free up some disk space.
         uses: samueldr/more-space-action@97048bd0df83fb05b5257887bdbaffc848887673
         with:
-          enable-remove-default-apt-patterns: false
+          enable-remove-default-apt-patterns: true
           enable-lvm-span: true
           lvm-span-mountpoint: /var/snap/lxd/common/lxd/storage-pools/default/containers
 
