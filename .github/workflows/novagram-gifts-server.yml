@@ -1,0 +1,31 @@
+name: NOVAGRAM Gifts Server Checks
+
+on:
+  push:
+    branches: [novagram-dev]
+    paths:
+      - "NOVAGRAM/gifts-server/**"
+      - ".github/workflows/novagram-gifts-server.yml"
+  pull_request:
+    branches: [novagram-dev]
+    paths:
+      - "NOVAGRAM/gifts-server/**"
+      - ".github/workflows/novagram-gifts-server.yml"
+
+jobs:
+  gifts-server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: NOVAGRAM/gifts-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13"
+      - name: Check server syntax
+        run: node --check server.js
+      - name: Check browser script syntax
+        run: node --check public/app.js
+      - name: Run unit tests
+        run: npm test
