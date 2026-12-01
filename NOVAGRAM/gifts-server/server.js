@@ -226,7 +226,8 @@ async function handle(req, res) {
     return json(res, 200, { ok: true });
   }
 
-  if (req.method === "POST" && path === "/api/auth/logout") {\n    if (!isTrustedOrigin(req)) return json(res, 403, { error: "ORIGIN_NOT_ALLOWED" });
+  if (req.method === "POST" && path === "/api/auth/logout") {
+    if (!isTrustedOrigin(req)) return json(res, 403, { error: "ORIGIN_NOT_ALLOWED" });
     res.writeHead(200, { "Content-Type": "application/json", "Set-Cookie": "ng_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0", "Cache-Control": "no-store" });
     return res.end(JSON.stringify({ ok: true }));
   }
