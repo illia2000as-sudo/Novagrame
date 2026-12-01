@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>NOVAGRAM — Admin</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-mark">N</div>
+      <div class="eyebrow">NOVAGRAM CONTROL CENTER</div>
+      <h1>Administrator access</h1>
+      <p>Sign in with the Telegram account assigned to the ADMIN role.</p>
+      <div id="telegram-login" class="telegram-login"></div>
+      <div id="login-error" class="error"></div>
+      <small>Access is verified by the server. Client-side role changes are ignored.</small>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark small">N</div><span>NOVAGRAM</span><span class="admin-tag">ADMIN</span></div>
+      <div class="side-label">MANAGEMENT</div>
+      <button class="nav active" data-page="give"><span>✦</span> GIVE GIFTS</button>
+      <button class="nav" data-page="history"><span>◷</span> GIFT HISTORY</button>
+      <div class="side-bottom">
+        <div class="secure-note"><span class="dot"></span> Server verified</div>
+        <div id="admin-name" class="admin-name"></div>
+        <button id="logout" class="logout">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">NOVAGRAM / ADMINISTRATION</div><h2 id="page-title">Give gifts</h2></div>
+        <div class="top-actions"><span class="live-dot"></span><span>LIVE API</span><button id="refresh" class="icon-button" title="Refresh">↻</button></div>
+      </header>
+
+      <section id="give-page" class="page">
+        <div class="intro"><div><h3>Send a Telegram gift</h3><p>Choose a recipient and an item from Telegram's current bot gift catalogue.</p></div><div class="api-pill">● TELEGRAM CATALOGUE</div></div>
+        <div class="two-col">
+          <section class="panel recipient-panel">
+            <div class="panel-heading"><div><span class="step">01</span><h3>Recipient</h3></div><span class="muted">USER DIRECTORY</span></div>
+            <label for="user-search">Username or Telegram ID</label>
+            <div class="search-wrap"><span>⌕</span><input id="user-search" autocomplete="off" placeholder="Search @username or ID"><button id="clear-user" title="Clear">×</button></div>
+            <div id="user-results" class="user-results"><div class="empty-state">Search users who have started the NOVAGRAM gifts bot.</div></div>
+            <div id="selected-user" class="selected-user hidden"></div>
+            <p class="hint">Only users known to the bot can receive a bot gift. A user must open the bot at least once.</p>
+          </section>
+
+          <section class="panel catalog-panel">
+            <div class="panel-heading"><div><span class="step">02</span><h3>Gift catalogue</h3></div><button id="reload-catalog" class="text-button">Refresh catalogue ↻</button></div>
+            <div class="catalog-tools"><input id="gift-search" placeholder="Find a gift..."><select id="gift-filter"><option value="all">All gifts</option><option value="limited">Limited</option><option value="unlimited">Unlimited</option><option value="premium">Premium only</option></select></div>
+            <div id="catalog-status" class="catalog-status">Loading official Telegram catalogue…</div>
+            <div id="gift-grid" class="gift-grid"></div>
+          </section>
+        </div>
+
+        <section class="panel confirm-panel">
+          <div class="panel-heading"><div><span class="step">03</span><h3>Confirm delivery</h3></div><span class="muted">REQUIRES CONFIRMATION</span></div>
+          <div class="confirm-grid">
+            <div><label>Selected recipient</label><strong id="confirm-recipient">Not selected</strong></div>
+            <div><label>Selected gift</label><strong id="confirm-gift">Not selected</strong></div>
+            <div><label>Quantity</label><div class="quantity"><button id="qty-minus">−</button><strong id="quantity">1</strong><button id="qty-plus">+</button></div></div>
+            <div><label>Estimated bot Stars cost</label><strong id="confirm-cost">—</strong></div>
+          </div>
+          <div class="confirm-actions"><span id="give-status" class="status-text">Select a recipient and a gift to continue.</span><button id="give-button" class="primary-button" disabled>GIVE GIFT <span>→</span></button></div>
+          <p class="hint">Sending spends Stars from the bot's balance. Telegram decides whether a gift is still available at send time. A bot-sent gift is a Telegram gift message; this does not impersonate a user's personal account.</p>
+        </section>
+      </section>
+
+      <section id="history-page" class="page hidden">
+        <div class="intro"><div><h3>Gift operations</h3><p>Server-recorded delivery attempts and confirmed Telegram responses.</p></div><div class="api-pill">● AUDIT LOG</div></div>
+        <section class="panel">
+          <div class="history-tools"><input id="history-search" placeholder="Filter by user ID, username or gift name"><button id="history-refresh" class="secondary-button">Refresh</button></div>
+          <div class="table-scroll"><table><thead><tr><th>DATE</th><th>RECIPIENT</th><th>GIFT</th><th>ADMIN</th><th>STATUS</th><th>TELEGRAM MSG</th></tr></thead><tbody id="history-body"><tr><td colspan="6" class="empty-cell">Loading history…</td></tr></tbody></table></div>
+        </section>
+      </section>
+      <footer>NOVAGRAM is an independent Telegram Desktop-based project. Not an official Telegram application.</footer>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
