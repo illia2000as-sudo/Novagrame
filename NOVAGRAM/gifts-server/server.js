@@ -1,5 +1,5 @@
 import http from "node:http";
-import { createHmac, timingSafeEqual, randomBytes } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual, randomBytes } from "node:crypto";
 import { readFile, stat, mkdir } from "node:fs/promises";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -143,7 +143,7 @@ function validateLogin(data) {
   if (!Number.isFinite(authDate) || Math.abs(Date.now() / 1000 - authDate) > 600) return false;
   const entries = Object.entries(data).filter(([key]) => key !== "hash").sort(([a], [b]) => a.localeCompare(b));
   const checkString = entries.map(([key, value]) => key + "=" + String(value)).join("\n");
-  const secretKey = createHmac("sha256", "WebAppData").update(BOT_TOKEN).digest();
+  const secretKey = createHash("sha256").update(BOT_TOKEN).digest();
   const expected = createHmac("sha256", secretKey).update(checkString).digest("hex");
   return safeEqual(expected, data.hash);
 }
@@ -226,7 +226,7 @@ async function handle(req, res) {
     return json(res, 200, { ok: true });
   }
 
-  if (req.method === "POST" && path === "/api/auth/logout") {
+  if (req.method === "POST" && path === "/api/auth/logout") {\n    if (!isTrustedOrigin(req)) return json(res, 403, { error: "ORIGIN_NOT_ALLOWED" });
     res.writeHead(200, { "Content-Type": "application/json", "Set-Cookie": "ng_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0", "Cache-Control": "no-store" });
     return res.end(JSON.stringify({ ok: true }));
   }
