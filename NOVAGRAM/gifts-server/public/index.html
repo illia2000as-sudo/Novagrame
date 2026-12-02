@@ -13,8 +13,8 @@
       <div class="brand-mark">N</div>
       <div class="eyebrow">NOVAGRAM CONTROL CENTER</div>
       <h1>Administrator access</h1>
-      <p>Sign in with the Telegram account assigned to the ADMIN role.</p>
-      <div id="telegram-login" class="telegram-login"></div>
+      <p>Sign in to the private NOVAGRAM demo administration panel.</p>
+      <form id="demo-login-form" class="demo-login-form"><label for="admin-password">Administrator password</label><input id="admin-password" type="password" autocomplete="current-password" minlength="12" required placeholder="Enter admin password"><button class="primary-button" type="submit">SIGN IN →</button></form>
       <div id="login-error" class="error"></div>
       <small>Access is verified by the server. Client-side role changes are ignored.</small>
     </div>
@@ -27,7 +27,7 @@
       <button class="nav active" data-page="give"><span>✦</span> GIVE GIFTS</button>
       <button class="nav" data-page="history"><span>◷</span> GIFT HISTORY</button>
       <div class="side-bottom">
-        <div class="secure-note"><span class="dot"></span> Server verified</div>
+        <div class="secure-note"><span class="dot"></span> Demo admin session</div>
         <div id="admin-name" class="admin-name"></div>
         <button id="logout" class="logout">Sign out</button>
       </div>
@@ -40,15 +40,15 @@
       </header>
 
       <section id="give-page" class="page">
-        <div class="intro"><div><h3>Send a Telegram gift</h3><p>Choose a recipient and an item from Telegram's current bot gift catalogue.</p></div><div class="api-pill">● TELEGRAM CATALOGUE</div></div>
+        <div class="intro"><div><h3>Simulate a gift operation</h3><p>Choose a demo recipient and a sample gift. Operations are recorded locally only.</p></div><div class="api-pill">● DEMO CATALOGUE</div></div>
         <div class="two-col">
           <section class="panel recipient-panel">
             <div class="panel-heading"><div><span class="step">01</span><h3>Recipient</h3></div><span class="muted">USER DIRECTORY</span></div>
             <label for="user-search">Username or Telegram ID</label>
             <div class="search-wrap"><span>⌕</span><input id="user-search" autocomplete="off" placeholder="Search @username or ID"><button id="clear-user" title="Clear">×</button></div>
-            <div id="user-results" class="user-results"><div class="empty-state">Search users who have started the NOVAGRAM gifts bot.</div></div>
+            <div id="user-results" class="user-results"><div class="empty-state">Enter a numeric Telegram ID to create a demo recipient.</div></div>
             <div id="selected-user" class="selected-user hidden"></div>
-            <p class="hint">Only users known to the bot can receive a bot gift. A user must open the bot at least once.</p>
+            <p class="hint">Demo mode: enter a numeric Telegram ID. No Telegram message will be sent.</p>
           </section>
 
           <section class="panel catalog-panel">
@@ -65,15 +65,15 @@
             <div><label>Selected recipient</label><strong id="confirm-recipient">Not selected</strong></div>
             <div><label>Selected gift</label><strong id="confirm-gift">Not selected</strong></div>
             <div><label>Quantity</label><div class="quantity"><button id="qty-minus">−</button><strong id="quantity">1</strong><button id="qty-plus">+</button></div></div>
-            <div><label>Estimated bot Stars cost</label><strong id="confirm-cost">—</strong></div>
+            <div><label>Estimated demo value</label><strong id="confirm-cost">—</strong></div>
           </div>
           <div class="confirm-actions"><span id="give-status" class="status-text">Select a recipient and a gift to continue.</span><button id="give-button" class="primary-button" disabled>GIVE GIFT <span>→</span></button></div>
-          <p class="hint">Sending spends Stars from the bot's balance. Telegram decides whether a gift is still available at send time. A bot-sent gift is a Telegram gift message; this does not impersonate a user's personal account.</p>
+          <p class="hint">DEMO MODE ONLY: this records a simulated operation in the admin history. It does not send anything to Telegram or spend Stars.</p>
         </section>
       </section>
 
       <section id="history-page" class="page hidden">
-        <div class="intro"><div><h3>Gift operations</h3><p>Server-recorded delivery attempts and confirmed Telegram responses.</p></div><div class="api-pill">● AUDIT LOG</div></div>
+        <div class="intro"><div><h3>Gift operations</h3><p>Locally recorded demo gift operations. No Telegram delivery occurs.</p></div><div class="api-pill">● AUDIT LOG</div></div>
         <section class="panel">
           <div class="history-tools"><input id="history-search" placeholder="Filter by user ID, username or gift name"><button id="history-refresh" class="secondary-button">Refresh</button></div>
           <div class="table-scroll"><table><thead><tr><th>DATE</th><th>RECIPIENT</th><th>GIFT</th><th>ADMIN</th><th>STATUS</th><th>TELEGRAM MSG</th></tr></thead><tbody id="history-body"><tr><td colspan="6" class="empty-cell">Loading history…</td></tr></tbody></table></div>
