@@ -13,35 +13,28 @@ async function api(path, options = {}) {
 }
 function showApp() { $("login-screen").classList.add("hidden"); $("app").classList.remove("hidden"); }
 function showLogin(message = "") { $("app").classList.add("hidden"); $("login-screen").classList.remove("hidden"); $("login-error").textContent = message; }
-window.onTelegramAuth = async (user) => {
+$("demo-login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("demo-login-form").querySelector("button");
+  button.disabled = true; button.textContent = "CHECKING…";
   try {
-    const result = await api("/api/auth/telegram", { method: "POST", body: JSON.stringify(user) });
-    state.admin = result.admin; showApp(); $("admin-name").textContent = result.admin.username ? "@" + result.admin.username : result.admin.first_name;
-    await loadCatalog();
+    const result = await api("/api/auth/demo", { method: "POST", body: JSON.stringify({ password: $("admin-password").value }) });
+    state.admin = result.admin; showApp(); $("admin-name").textContent = "@" + result.admin.username + " · ID " + result.admin.id;
+    await loadCatalog(); await loadHistory();
   } catch (error) { showLogin(error.message); }
-};
+  finally { button.disabled = false; button.textContent = "SIGN IN →"; }
+});
 async function init() {
   try {
     const me = await api("/api/me");
     state.admin = me.admin; showApp();
-    $("admin-name").textContent = me.admin.username ? "@" + me.admin.username : me.admin.first_name;
-    await loadCatalog();
-  } catch {
-    try {
-      const config = await api("/api/config");
-      const container = $("telegram-login");
-      const script = document.createElement("script");
-      script.async = true; script.src = "https://telegram.org/js/telegram-widget.js?22";
-      script.dataset.telegramLogin = config.botUsername;
-      script.dataset.size = "large"; script.dataset.radius = "8";
-      script.dataset.requestAccess = "write"; script.dataset.onauth = "onTelegramAuth(user)";
-      container.appendChild(script);
-    } catch (error) { showLogin("Cannot load login configuration: " + error.message); }
-  }
+    $("admin-name").textContent = "@" + (me.admin.username || "admin") + " · ID " + me.admin.id;
+    await loadCatalog(); await loadHistory();
+  } catch { showLogin(); }
 }
 function renderUsers(users) {
   const box = $("user-results"); box.replaceChildren();
-  if (!users.length) { box.innerHTML = '<div class="empty-state">No matching users found. They must start the gifts bot first.</div>'; return; }
+  if (!users.length) { box.innerHTML = '<div class="empty-state">No matching demo recipient. Enter a numeric Telegram ID.</div>'; return; }
   for (const user of users) {
     const button = document.createElement("button"); button.className = "user-row";
     const avatar = document.createElement("span"); avatar.className = "avatar"; avatar.textContent = (user.firstName || user.username || "?").slice(0,1).toUpperCase();
@@ -81,10 +74,10 @@ function renderGifts() {
   }
 }
 async function loadCatalog() {
-  $("catalog-status").textContent = "Loading official Telegram catalogue…";
+  $("catalog-status").textContent = "Loading demo gift catalogue…";
   try {
     const data = await api("/api/catalog"); state.gifts = data.gifts;
-    $("catalog-status").textContent = `${state.gifts.length} gifts loaded from Telegram · ${new Date(data.fetchedAt).toLocaleTimeString()}`;
+    $("catalog-status").textContent = `${state.gifts.length} sample gifts loaded · DEMO MODE · ${new Date(data.fetchedAt).toLocaleTimeString()}`;
     renderGifts(); updateConfirmation();
   } catch (error) { $("catalog-status").textContent = "Catalogue unavailable: " + error.message; toast(error.message); }
 }
@@ -101,12 +94,12 @@ async function giveGift() {
   const user = state.selectedUser, gift = state.selectedGift, quantity = state.quantity;
   const cost = gift.stars * quantity;
   const recipient = user.username ? "@" + user.username : "ID " + user.id;
-  if (!confirm(`Send ${quantity} × ${gift.name} to ${recipient}?\n\nEstimated bot balance cost: ${cost} Stars.\n\nTelegram will perform the real operation.`)) return;
-  state.busy = true; $("give-button").disabled = true; $("give-button").textContent = "SENDING…";
+  if (!confirm(`Record ${quantity} × ${gift.name} for ${recipient}?\n\nDemo value: ${cost} Stars.\n\nThis is a simulation only. Nothing will be sent to Telegram.`)) return;
+  state.busy = true; $("give-button").disabled = true; $("give-button").textContent = "RECORDING…";
   try {
     const result = await api("/api/give", { method: "POST", body: JSON.stringify({ recipientId: user.id, giftId: gift.id, quantity, requestId: crypto.randomUUID() }) });
-    toast(`Telegram confirmed ${result.sent} of ${result.requested} gift(s).`);
-    $("give-status").textContent = result.sent === result.requested ? "Telegram confirmed delivery." : `Partial delivery: ${result.sent}/${result.requested}.`;
+    toast(`DEMO: recorded ${result.sent} of ${result.requested} gift(s).`);
+    $("give-status").textContent = result.demo ? "DEMO ONLY — recorded locally; not sent to Telegram." : `Operation result: ${result.sent}/${result.requested}.`;
     await loadHistory();
   } catch (error) { toast("Gift was not confirmed: " + error.message); $("give-status").textContent = error.message; }
   finally { state.busy = false; $("give-button").innerHTML = 'GIVE GIFT <span>→</span>'; updateConfirmation(); }
