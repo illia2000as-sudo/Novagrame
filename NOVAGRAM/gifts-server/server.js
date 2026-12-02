@@ -13,6 +13,7 @@ const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const BOT_USERNAME = (process.env.TELEGRAM_BOT_USERNAME || "").replace(/^@/, "");
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || "";
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
+const DEMO_PASSWORD = process.env.ADMIN_DEMO_PASSWORD || "";
 const PUBLIC_ORIGIN = process.env.PUBLIC_ORIGIN || "";
 const ADMIN_IDS = new Set((process.env.ADMIN_TELEGRAM_IDS || "")
   .split(",").map(x => x.trim()).filter(Boolean));
@@ -21,8 +22,8 @@ const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const MAX_BODY_BYTES = 32 * 1024;
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
 
-if (!BOT_TOKEN || !BOT_USERNAME || !WEBHOOK_SECRET || !SESSION_SECRET || SESSION_SECRET.length < 32 || ADMIN_IDS.size === 0) {
-  console.error("Configuration incomplete. Set BOT_TOKEN, BOT_USERNAME, WEBHOOK_SECRET, SESSION_SECRET (32+ chars), and ADMIN_TELEGRAM_IDS.");
+if (!SESSION_SECRET || SESSION_SECRET.length < 32 || ADMIN_IDS.size === 0 || !DEMO_PASSWORD || DEMO_PASSWORD.length < 12) {
+  console.error("Configuration incomplete. Set SESSION_SECRET (32+ chars), ADMIN_TELEGRAM_IDS, and ADMIN_DEMO_PASSWORD (12+ chars).");
   process.exit(1);
 }
 
@@ -191,7 +192,19 @@ async function handle(req, res) {
   const path = url.pathname;
 
   if (req.method === "GET" && path === "/api/config") {
-    return json(res, 200, { botUsername: BOT_USERNAME });
+    return json(res, 200, { mode: "demo" });
+  }
+
+  if (req.method === "POST" && path === "/api/auth/demo") {
+    if (!isTrustedOrigin(req)) return json(res, 403, { error: "ORIGIN_NOT_ALLOWED" });
+    let data;
+    try { data = await readJson(req); } catch { return json(res, 400, { error: "INVALID_BODY" }); }
+    const id = [...ADMIN_IDS][0];
+    if (!id || !safeEqual(data.password || "", DEMO_PASSWORD)) return json(res, 401, { error: "INVALID_ADMIN_PASSWORD" });
+    const admin = { id, username: "admin", first_name: "NOVAGRAM Admin" };
+    const token = createSession(admin);
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Set-Cookie": `ng_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_SECONDS}`, "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ ok: true, admin }));
   }
 
   if (req.method === "POST" && path === "/api/auth/telegram") {
@@ -239,6 +252,16 @@ async function handle(req, res) {
       return json(res, 200, { admin: { id: admin.id, username: admin.username, first_name: admin.first_name } });
     }
     if (req.method === "GET" && path === "/api/catalog") {
+      if (!BOT_TOKEN) {
+        const gifts = [
+          {id:"demo-star",name:"Star Gift",emoji:"⭐",stars:15,limited:false,premiumOnly:false,imageUrl:null},
+          {id:"demo-heart",name:"Heart Gift",emoji:"💝",stars:25,limited:false,premiumOnly:false,imageUrl:null},
+          {id:"demo-rose",name:"Rose Gift",emoji:"🌹",stars:50,limited:true,remainingCount:120,premiumOnly:false,imageUrl:null},
+          {id:"demo-trophy",name:"Golden Trophy",emoji:"🏆",stars:100,limited:true,remainingCount:25,premiumOnly:true,imageUrl:null},
+          {id:"demo-crystal",name:"Crystal Gift",emoji:"💎",stars:250,limited:false,premiumOnly:true,imageUrl:null}
+        ];
+        return json(res, 200, { gifts, source: "demo", fetchedAt: new Date().toISOString() });
+      }
       try {
         const result = await telegram("getAvailableGifts");
         return json(res, 200, { gifts: (result.gifts || []).map(cleanGift), source: "telegram-bot-api", fetchedAt: new Date().toISOString() });
@@ -249,6 +272,7 @@ async function handle(req, res) {
     if (req.method === "GET" && path === "/api/users") {
       const q = (url.searchParams.get("q") || "").trim().replace(/^@/, "");
       if (q.length < 2) return json(res, 200, { users: [] });
+      if (!BOT_TOKEN && /^\\d{1,20}$/.test(q)) return json(res, 200, { users: [{ id: q, username: null, firstName: "Demo recipient", lastSeenAt: null }] });
       const rows = db.prepare(`
         SELECT telegram_id, username, first_name, last_seen_at FROM known_users
         WHERE telegram_id = ? OR lower(username) LIKE lower(?)
@@ -287,6 +311,17 @@ async function handle(req, res) {
         return json(res, 400, { error: "INVALID_GIFT_REQUEST" });
       }
       const recipient = selectUser.get(recipientId);
+      if (!recipient && !BOT_TOKEN) {
+        const giftName = ({ "demo-star":"Star Gift", "demo-heart":"Heart Gift", "demo-rose":"Rose Gift", "demo-trophy":"Golden Trophy", "demo-crystal":"Crystal Gift" })[giftId];
+        if (!giftName) return json(res, 409, { error: "DEMO_GIFT_NOT_AVAILABLE" });
+        const now = new Date().toISOString();
+        for (let index = 0; index < quantity; index++) {
+          try { insertOperation.run(requestId, index, recipientId, null, giftId, giftName + " (DEMO)", admin.id, admin.username || admin.first_name || admin.id, "pending", now); }
+          catch { return json(res, 409, { error: "DUPLICATE_REQUEST" }); }
+          updateOperation.run("sent", null, "DEMO_ONLY_NOT_SENT_TO_TELEGRAM", now, requestId, index);
+        }
+        return json(res, 200, { ok: true, demo: true, sent: quantity, requested: quantity, message: "Recorded in demo mode only. Nothing was sent to Telegram." });
+      }
       if (!recipient) return json(res, 404, { error: "USER_NOT_IN_BOT_DIRECTORY", message: "The user must open the NOVAGRAM gifts bot first." });
       const catalog = await telegram("getAvailableGifts").catch(() => null);
       const gift = catalog?.gifts?.find(item => String(item.id) === giftId);
