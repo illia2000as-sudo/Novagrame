@@ -112,7 +112,8 @@ async function loadHistory() {
     if (!data.operations.length) { body.innerHTML = '<tr><td colspan="6" class="empty-cell">No operations recorded.</td></tr>'; return; }
     for (const op of data.operations) {
       const tr = document.createElement("tr");
-      const values = [new Date(op.created_at).toLocaleString(), (op.recipient_username ? "@" + op.recipient_username + " · " : "") + op.recipient_id, op.gift_name, op.admin_name, op.status, op.telegram_message_id || "—"];
+      const demoOnly = String(op.error_code || "").startsWith("DEMO_ONLY");
+      const values = [new Date(op.created_at).toLocaleString(), (op.recipient_username ? "@" + op.recipient_username + " · " : "") + op.recipient_id, op.gift_name, op.admin_name, demoOnly ? "DEMO ONLY" : op.status, demoOnly ? "Not sent" : (op.telegram_message_id || "—")];
       values.forEach((value, i) => { const td = document.createElement("td"); td.textContent = value; if (i === 4) { const badge = document.createElement("span"); badge.className = "status-badge status-" + op.status; badge.textContent = op.status; td.replaceChildren(badge); } tr.append(td); });
       body.append(tr);
     }
